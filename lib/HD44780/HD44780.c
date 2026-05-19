@@ -135,6 +135,14 @@ void HD44780_push_value(const HD44780 *lcd, bool rs, uint8_t data) {
   HAL_GPIO_WritePin(lcd->en_gpio, lcd->en_pin, RESET);
 }
 
+void HD44780_clear(const HD44780 *lcd){
+  HD44780_push_value(lcd, false, HD44780_CMD_CLEAR_DISPLAY);
+}
+
+void HD44780_write_char(const HD44780 *lcd, char symbol){
+  HD44780_push_value(lcd, true, symbol);
+}
+
 static void HD44780_write_command(const HD44780 *lcd, const uint8_t command) {
   HD44780_push_value(lcd, RESET, command);
 }
@@ -142,3 +150,4 @@ static void HD44780_write_command(const HD44780 *lcd, const uint8_t command) {
 static void HD44780_write_data(const HD44780 *lcd, const uint8_t data) {
   HD44780_push_value(lcd, SET, data);
 }
+

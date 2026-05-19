@@ -38,9 +38,8 @@ typedef struct {
 
 void HD44780_init(const HD44780 *lcd);
 
-void HD44780_clear(void);
+void HD44780_clear(const HD44780 *lcd);
 
 void HD44780_push_value(const HD44780 *lcd, bool rs, uint8_t data);
 
-
-
+void HD44780_write_char(const HD44780 *lcd, char symbol);
