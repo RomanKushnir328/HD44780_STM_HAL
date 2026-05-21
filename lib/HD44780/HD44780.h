@@ -40,6 +40,8 @@ void HD44780_init(const HD44780 *lcd);
 
 void HD44780_clear(const HD44780 *lcd);
 
-void HD44780_push_value(const HD44780 *lcd, bool rs, uint8_t data);
-
 void HD44780_write_char(const HD44780 *lcd, char symbol);
+
+void HD44780_write_str(const HD44780 *lcd, const char str[]);
+
+void HD44780_move_cursor(const HD44780 *lcd, const uint8_t x, const uint8_t y);

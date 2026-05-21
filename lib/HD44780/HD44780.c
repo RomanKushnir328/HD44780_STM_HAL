@@ -1,5 +1,7 @@
 #include "HD44780.h"
 #include "stm32f1xx_hal_gpio.h"
+#include <stdint.h>
+#include <string.h>
 // #include <cstdint>
 
 static const uint8_t HD44780_SECOND_LINE_ADDRESS = 0x40;
@@ -74,7 +76,7 @@ static inline void HD44780_init_pin(GPIO_TypeDef *gpio, const uint16_t pin,
                                     const uint32_t mode);
 static void HD44780_data_pins_init(const HD44780 *lcd);
 static void HD44780_write_command(const HD44780 *lcd, const uint8_t command);
-static void HD44780_write_data(const HD44780 *lcd, const uint8_t data);
+static void HD44780_push_value(const HD44780 *lcd, bool rs, uint8_t data);
 
 void HD44780_init(const HD44780 *lcd) {
   delay_init();
@@ -84,6 +86,30 @@ void HD44780_init(const HD44780 *lcd) {
   HAL_GPIO_WritePin(lcd->rs_gpio, lcd->rs_pin, RESET);
   HAL_GPIO_WritePin(lcd->rw_gpio, lcd->rw_pin, RESET);
   HAL_GPIO_WritePin(lcd->en_gpio, lcd->en_pin, RESET);
+
+  HD44780_push_value(lcd, false, 0b00110000);
+
+   HAL_Delay(1);
+
+   HD44780_push_value(lcd, false, 0b00110100);
+
+   HAL_Delay(1);
+
+   HD44780_push_value(lcd, false, 0b00001000);
+
+   HAL_Delay(1);
+
+   HD44780_push_value(lcd, false, 0b00000001);
+
+   HAL_Delay(1);
+
+   HD44780_push_value(lcd, false, 0b00000110);
+
+   HAL_Delay(1);
+
+   HD44780_push_value(lcd, false, 0b00001100);
+
+   HAL_Delay(1);
 
   HD44780_data_pins_init(lcd);
 }
@@ -98,8 +124,7 @@ static inline void HD44780_init_pin(GPIO_TypeDef *gpio, uint16_t pin,
 }
 
 static void HD44780_data_pins_init(const HD44780 *lcd) {
-  /*GPIO_InitTypeDef
-  HAL_GPIO_Init(lcd->d7_gpio, GPIO_MODE_OUTPUT);
+  /*GPIO_init(lcd->d7_gpio, lcd->d7_pin, GPIO_MODE_OUTPUT_PP);
   GPIO_init(lcd->d6_gpio, lcd->d6_pin, GPIO_MODE_OUTPUT_PP);
   GPIO_init(lcd->d5_gpio, lcd->d5_pin, GPIO_MODE_OUTPUT_PP);
   GPIO_init(lcd->d4_gpio, lcd->d4_pin, GPIO_MODE_OUTPUT_PP);
@@ -109,7 +134,7 @@ static void HD44780_data_pins_init(const HD44780 *lcd) {
   GPIO_init(lcd->d0_gpio, lcd->d0_pin, GPIO_MODE_OUTPUT_PP); */
 }
 
-void HD44780_push_value(const HD44780 *lcd, bool rs, uint8_t data) {
+static void HD44780_push_value(const HD44780 *lcd, bool rs, uint8_t data) {
   HAL_GPIO_WritePin(lcd->rs_gpio, lcd->rs_pin, rs);
   HAL_GPIO_WritePin(lcd->en_gpio, lcd->en_pin, SET);
 
@@ -135,19 +160,32 @@ void HD44780_push_value(const HD44780 *lcd, bool rs, uint8_t data) {
   HAL_GPIO_WritePin(lcd->en_gpio, lcd->en_pin, RESET);
 }
 
-void HD44780_clear(const HD44780 *lcd){
-  HD44780_push_value(lcd, false, HD44780_CMD_CLEAR_DISPLAY);
+void HD44780_clear(const HD44780 *lcd) {
+  HD44780_push_value(lcd, 0, HD44780_CMD_CLEAR_DISPLAY);
 }
 
-void HD44780_write_char(const HD44780 *lcd, char symbol){
-  HD44780_push_value(lcd, true, symbol);
+void HD44780_write_char(const HD44780 *lcd, char symbol) {
+  HD44780_push_value(lcd, 1, symbol);
 }
 
-static void HD44780_write_command(const HD44780 *lcd, const uint8_t command) {
-  HD44780_push_value(lcd, RESET, command);
+static void HD44780_write_command(const HD44780 *lcd,
+                                         const uint8_t command) {
+  HD44780_push_value(lcd, 0, command);
 }
 
-static void HD44780_write_data(const HD44780 *lcd, const uint8_t data) {
-  HD44780_push_value(lcd, SET, data);
+void HD44780_write_str(const HD44780 *lcd, const char str[]){
+  size_t length = strlen(str);
+  for (uint8_t i = 0; i < length; i++){
+    HD44780_write_char(lcd, str[i]);
+  }
 }
+
+void HD44780_move_cursor(const HD44780 *lcd, const uint8_t x, const uint8_t y){
+  uint8_t start = y % 2; 
+  uint8_t addr = start + x;
+  HD44780_write_command(lcd, HD44780_CMD_SET_DDRAM_ADDRESS | addr);
+}
+
+
+
 
